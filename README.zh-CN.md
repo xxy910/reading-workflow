@@ -41,7 +41,7 @@
 **社区插件市场**：在 Obsidian 的「设置 → 第三方插件 → 浏览」里搜 `Reading Workflow`，安装并启用。
 
 **手动安装**：
-1. 从 [Releases](https://github.com/xxy910/readflow/releases) 下载 `main.js`、`manifest.json`、`styles.css`。
+1. 从 [Releases](https://github.com/xxy910/reading-workflow/releases) 下载 `main.js`、`manifest.json`、`styles.css`。
 2. 放进你的库的 `.obsidian/plugins/reading-workflow/` 文件夹。
 3. 重启 Obsidian，在第三方插件里启用它。
 

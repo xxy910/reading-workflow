@@ -41,7 +41,7 @@ I kept "change tags" and "move files" separate on purpose: if you only want ligh
 **Community plugins**: in Obsidian, go to Settings → Community plugins → Browse, search for `Reading Workflow`, install and enable.
 
 **Manual install**:
-1. Download `main.js`, `manifest.json`, and `styles.css` from [Releases](https://github.com/xxy910/readflow/releases).
+1. Download `main.js`, `manifest.json`, and `styles.css` from [Releases](https://github.com/xxy910/reading-workflow/releases).
 2. Put them into `.obsidian/plugins/reading-workflow/` in your vault.
 3. Restart Obsidian and enable the plugin under Community plugins.
 
