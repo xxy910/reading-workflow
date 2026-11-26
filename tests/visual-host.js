@@ -276,7 +276,7 @@ window.mountReadingStatus = async (New) => {
   if (mode.startsWith("settings")) document.body.classList.add("host-settings-mode");
   if (mode === "overview" || mode === "workflow-setup") document.body.classList.add("host-overview");
   const { app, leaf } = makeApp(document.querySelector("#new"), mode);
-  const plugin = Object.assign(new New(), { app, manifest: { id: "readflow-workflow", name: "ReadFlow: Reading Workflow" } });
+  const plugin = Object.assign(new New(), { app, manifest: { id: "reading-workflow", name: "Reading Workflow" } });
   if (mode === "settings-edit" || mode === "workflow-setup") {
     plugin.persist = true;
     const saved = sessionStorage.getItem("reading-status-settings");

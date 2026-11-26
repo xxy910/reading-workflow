@@ -1,10 +1,10 @@
-# ReadFlow: Reading Workflow
+# Reading Workflow
 
 [English](#overview) · [简体中文](#中文)
 
 ## Overview
 
-**ReadFlow: Reading Workflow** gives your vault a workspace for tracking saved articles and clipped notes. Bind a folder to a reading stage and ReadFlow syncs the YAML status tag for notes in that folder and its subfolders. Switch stages from the workspace or move a note in Obsidian to update its reading status.
+**Reading Workflow** gives your vault a workspace for tracking saved articles and clipped notes. Bind a folder to a reading stage and Reading Workflow syncs the YAML status tag for notes in that folder and its subfolders. Switch stages from the workspace or move a note in Obsidian to update its reading status.
 
 ### Key features
 
@@ -25,11 +25,11 @@ After building, run `node tests/visual-fixture.mjs`. The fixture loads the local
 
 ## 中文
 
-### ReadFlow · 阅读工作流
+### 阅读工作流
 
 无论收藏多少文章，都能快速管理阅读进度并一键切换阅读状态，同步更新 YAML 状态标签并自动转移到对应文件夹。
 
-ReadFlow 按笔记所在的绑定目录展示状态和数量。保存绑定后同步目录及子目录中的已有笔记，之后移入或创建的笔记也会自动同步。在工作区点选状态时，笔记先移到对应目录，再更新 YAML 标签。
+阅读工作流按笔记所在的绑定目录展示状态和数量。保存绑定后同步目录及子目录中的已有笔记，之后移入或创建的笔记也会自动同步。在工作区点选状态时，笔记先移到对应目录，再更新 YAML 标签。
 
 | 核心功能 | 使用方式 |
 | --- | --- |

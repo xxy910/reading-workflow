@@ -1,6 +1,6 @@
 {
-  "id": "readflow-workflow",
-  "name": "ReadFlow: Reading Workflow",
+  "id": "reading-workflow",
+  "name": "Reading Workflow",
   "version": "1.0.1",
   "minAppVersion": "1.6.6",
   "description": "Quickly manage reading progress across any number of saved articles with one-click status switching, synced YAML status tags, and automatic folder moves.",

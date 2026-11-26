@@ -25,7 +25,7 @@ const [host, modernJs, modernCss] = await Promise.all([
 
 await writeFile("dist/visual.html", `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReadFlow visual verification</title><style>${obsidianCss}</style><style>
+<title>Reading Workflow visual verification</title><style>${obsidianCss}</style><style>
 * { box-sizing:border-box; }
 body { margin:0; color:var(--text-normal); background:var(--background-secondary); }
 .host-panels { display:flex; align-items:flex-start; }
@@ -81,7 +81,7 @@ ${modernCss}
           <div class="vertical-tab-header-group">
             <div class="vertical-tab-header-group-title">社区插件</div>
             <div class="vertical-tab-header-group-items" data-section="community-plugins">
-              <div class="vertical-tab-nav-item is-active"><span class="vertical-tab-nav-item-title">ReadFlow</span></div>
+              <div class="vertical-tab-nav-item is-active"><span class="vertical-tab-nav-item-title">Reading Workflow</span></div>
               ${Array.from({ length: 42 }, (_, index) => `
                 <div class="vertical-tab-nav-item"><span class="vertical-tab-nav-item-title">插件 ${String(index + 1).padStart(2, "0")}</span></div>`).join("")}
             </div>

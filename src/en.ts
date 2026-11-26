@@ -1,5 +1,5 @@
 export const en = {
-  title: "ReadFlow: Reading Workflow",
+  title: "Reading Workflow",
   unmarked: "Unmarked",
   refresh: "Refresh",
   current: "Current note",
@@ -33,7 +33,7 @@ export const en = {
   zh: "简体中文",
   en: "English",
   scope: "Scan scope",
-  scopeAllHint: "ReadFlow is a lightweight workflow for managing your reading. Bound folders determine reading status, and ReadFlow keeps the status tags in sync. Leave the scan scope empty to scan the whole vault, or choose folders to scan only those folders and their subfolders.",
+  scopeAllHint: "Reading Workflow is a lightweight workflow for managing your reading. Bound folders determine reading status, and Reading Workflow keeps the status tags in sync. Leave the scan scope empty to scan the whole vault, or choose folders to scan only those folders and their subfolders.",
   scopeEmpty: "Current: Entire vault",
   chooseFolder: "Choose folder",
   folderSearch: "Search vault folders…",

@@ -2,8 +2,8 @@
 
 ## 1.0.1
 
-- Change the plugin ID to `readflow-workflow` because `readflow` is already used by another community plugin. The product name and repository URL are unchanged.
-- 将插件 ID 调整为 `readflow-workflow`，避免与社区中已有的 `readflow` 条目冲突；产品名称与仓库地址保持不变。
+- Rename the plugin to **Reading Workflow** and use the available `reading-workflow` plugin ID. The repository URL and existing `ReadFlow_` tag/folder defaults are unchanged, so existing notes and settings keep working.
+- 将插件正式更名为 **Reading Workflow**（中文界面为「阅读工作流」），并使用可用的 `reading-workflow` 插件 ID。仓库地址及现有 `ReadFlow_` 标签、文件夹默认值保持不变，已有笔记和设置可继续使用。
 
 ## 1.0.0
 

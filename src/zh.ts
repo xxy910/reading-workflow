@@ -1,7 +1,7 @@
 import type { Copy } from "./en";
 
 export const zh: Copy = {
-  title: "ReadFlow · 阅读工作流",
+  title: "阅读工作流",
   unmarked: "未标记",
   refresh: "刷新",
   current: "当前笔记",
@@ -35,7 +35,7 @@ export const zh: Copy = {
   zh: "简体中文",
   en: "English",
   scope: "扫描范围",
-  scopeAllHint: "ReadFlow 是一个轻量的阅读状态工作流。绑定的文件夹决定阅读状态，ReadFlow 自动同步状态标签。扫描范围留空时扫描全库 Markdown 笔记，选择文件夹后只扫描所选文件夹及其子目录。",
+  scopeAllHint: "阅读工作流是一个轻量的阅读状态工作流。绑定的文件夹决定阅读状态，插件会自动同步状态标签。扫描范围留空时扫描全库 Markdown 笔记，选择文件夹后只扫描所选文件夹及其子目录。",
   scopeEmpty: "当前：全库 Markdown 笔记",
   chooseFolder: "选择文件夹",
   folderSearch: "搜索库内文件夹…",
