@@ -1,47 +1,92 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # Reading Workflow
 
-[English](#overview) · [简体中文](#中文)
+An Obsidian plugin that manages your reading notes with states like "To Read / Reading / Archived": one click sets the state, and tags and file locations update automatically. Built for people whose web clippings and reading notes pile up faster than they read.
 
-## Overview
+## The problem you know too well
 
-**Reading Workflow** gives your vault a workspace for tracking saved articles and clipped notes. Bind a folder to a reading stage and Reading Workflow syncs the YAML status tag for notes in that folder and its subfolders. Switch stages from the workspace or move a note in Obsidian to update its reading status.
+You clipped dozens of articles into one folder. Some are finished, some are half-read, some were never opened. To find "what's left", you dig through from memory — until you stop bothering, and the folder keeps growing.
 
-### Key features
+I was stuck on this for a long time too. Read-or-not shouldn't live in your head; it should be a state you can see.
 
-| Feature | What you can do |
-| --- | --- |
-| Reading progress and one-click switching | See grouped notes and counts in the sidebar. Switch a note’s state with one click or use the state picker in the command palette. |
-| Synced YAML tags and folder moves | Move a note to the chosen stage’s existing folder, then sync the status tag while keeping unrelated tags, properties, and Markdown content. Changing a prefix, tag, or state removes the replaced status tag instead of accumulating it. |
-| Custom reading stages | Start with `待读` (To read), `在读` (Reading), and `归档` (Archived). Set display names independently of YAML tags, choose colors, and drag to reorder any number of stages. |
-| Folder binding rules | The deepest matching folder wins. Duplicate bindings are rejected, and ambiguous legacy bindings are flagged until corrected. Moving the workflow root updates all descendant state-folder bindings and the scan scope. |
-| Flexible scan scope | Scan the whole vault by default, or select folders to scan only those folders and their subfolders. |
-| Desktop and mobile, in two languages | Use the compact sidebar on desktop and mobile. Follow Obsidian’s language or choose English or Simplified Chinese. |
+## How it solves it
 
-### Development and visual verification
+Each state has a tag and an optional destination folder. Click a state button in the sidebar panel and the plugin updates the note's YAML tag; if the state has a folder, the file moves there too.
 
-Use Node.js 22 and run `npm ci` followed by `npm run check`. This runs the official Obsidian lint rules, TypeScript, unit tests, and esbuild. The release assets are `main.js`, `manifest.json`, and `styles.css` at the repository root; `dist/` is a local build copy for the visual fixture. The release workflow builds, attests, and byte-compares those assets for tags matching the manifest version. Local preview installations use the separate `reading-status-preview` ID.
+I kept "change tags" and "move files" separate on purpose: if you only want lightweight marking, folders stay untouched; if you prefer folder-based organization, tags follow position automatically. Both paths lead to the same state, and switching states removes the previous state's tag while leaving your own tags alone.
 
-After building, run `node tests/visual-fixture.mjs`. The fixture loads the local Obsidian 1.15.1 stylesheet and uses synthetic notes. Set `READFLOW_OBSIDIAN_ASAR` if the archive is installed outside the default Windows location. Open Playwright with `playwright-cli -s=reading-ui open about:blank --browser=msedge --headed` so scrollbars render. Run `playwright-cli -s=reading-ui run-code --filename=tests/visual-beta12.js` to measure the layout and save screenshots to `output/playwright/`.
+## Features
 
-## 中文
+- **Reading states** — defaults to "To Read / Reading / Archived"; one click sets the state of the current note. When to use: any article or excerpt you want to track.
+- **Custom states** — as many states as you want, each with its own label, tag, color (8 options), and order; reorder by drag or arrow keys; the last state can't be deleted. When to use: three stages aren't enough and you want "Deep Read" or "Dropped".
+- **Sidebar panel** — lists all managed notes grouped by state, with a current-file area, per-item state buttons, and refresh. When to use: you want one glance at what's still unread.
+- **Tag sync** — setting a state writes the YAML tag; switching removes the old state's tag and keeps unrelated tags. When to use: filter reading progress by tag in Dataview or search.
+- **Automatic file moves** — once a state has a destination folder, switching to it moves the file there; a name collision never overwrites. When to use: clippings organized into To Read / Reading / Archived folders.
+- **One-click workflow setup** — creates a "ReadFlow_阅读工作流" root with "01_待读 / 02_在读 / 03_归档" subfolders bound to the default states, behind a confirmation dialog. When to use: you don't want to build folders by hand.
+- **Scope folders** — restrict the plugin to chosen folders; the whole vault is managed by default. When to use: keep the plugin away from your diary or other directories.
+- **Status bar counts** — on desktop, per-state note counts in the status bar; click to open the panel. When to use: a constant glance at how many notes sit in each state.
+- **Command palette** — "Open panel" and "Choose state" commands; the latter switches the current note's state quickly. When to use: keyboard-first workflow.
+- **Interface language** — follows Obsidian's language for Chinese or English, or set it manually. When to use: Obsidian's UI language differs from the language you want.
 
-### 阅读工作流
+## What it does not do
 
-无论收藏多少文章，都能快速管理阅读进度并一键切换阅读状态，同步更新 YAML 状态标签并自动转移到对应文件夹。
+- Does not touch note content: only YAML tags and file locations change.
+- No network: zero requests, nothing uploaded.
+- No automatic classification: you assign states; the plugin never guesses topics.
+- No reading plans or charts: it manages states, not schedules.
 
-阅读工作流按笔记所在的绑定目录展示状态和数量。保存绑定后同步目录及子目录中的已有笔记，之后移入或创建的笔记也会自动同步。在工作区点选状态时，笔记先移到对应目录，再更新 YAML 标签。
+## Installation
 
-| 核心功能 | 使用方式 |
-| --- | --- |
-| 快速查看进度与一键切换 | 在侧边栏查看状态分组和数量，点选状态即可切换，也可通过命令面板选择状态。 |
-| 同步 YAML 标签与文件夹 | 切换时先移动到已绑定的目标目录，再替换状态标签，保留无关标签、属性和 Markdown 正文。修改前缀、标签或状态时，旧状态标签会被替换而不是叠加。 |
-| 自定义多阶段工作流 | 默认「待读 / 在读 / 归档」，可独立设置 YAML 标签和展示名，支持新增状态、自选颜色和拖拽排序。 |
-| 目录绑定规则 | 重叠目录按最具体路径判定。重复绑定会被拦截，旧配置中的歧义目录暂停同步并提示。移动工作流根目录时，全部子目录绑定和扫描范围同步跟随。 |
-| 灵活设置扫描范围 | 默认扫描全库，选择文件夹后只扫描所选文件夹及其子目录。 |
-| 桌面、移动端与双语界面 | 适配桌面和手机窄屏，可跟随 Obsidian 语言，或手动选择简体中文和英文。 |
+**Community plugins**: in Obsidian, go to Settings → Community plugins → Browse, search for `Reading Workflow`, install and enable.
 
-### 开发与视觉验收
+**Manual install**:
+1. Download `main.js`, `manifest.json`, and `styles.css` from [Releases](https://github.com/xxy910/readflow/releases).
+2. Put them into `.obsidian/plugins/reading-workflow/` in your vault.
+3. Restart Obsidian and enable the plugin under Community plugins.
 
-使用 Node.js 22，依次运行 `npm ci` 和 `npm run check`，执行官方 Obsidian ESLint、TypeScript、单元测试和构建。发布产物为仓库根目录的 `main.js`、`manifest.json` 和 `styles.css`；`dist/` 仅作为视觉夹具使用的本地副本。发布流程在标签与安装清单版本一致时构建、签署并逐字节比对这三个产物。本地预览沿用独立 ID `reading-status-preview`。
+## First three steps
 
-构建后运行 `node tests/visual-fixture.mjs`。夹具加载本机 Obsidian 1.15.1 样式和样例笔记。若安装包位于 Windows 默认位置之外，可用 `READFLOW_OBSIDIAN_ASAR` 指定。运行 `playwright-cli -s=reading-ui open about:blank --browser=msedge --headed` 以显示原生滚动条，再运行 `playwright-cli -s=reading-ui run-code --filename=tests/visual-beta12.js` 测量布局并生成 `output/playwright/` 内的截图。更多细节见[功能需求说明书](docs/功能需求说明书.md)。
+1. After enabling, click "Initialize workflow" in settings and confirm; the folder structure is created for you.
+2. Open any note and mark it "To Read" from the sidebar panel or the command palette.
+3. When done, click "Archived" and watch it move into the archive folder with its tag updated.
+
+## Settings
+
+- **Scope folders** — default empty, meaning the whole vault. Pick folders via fuzzy search; folders deleted or renamed get a "missing" badge. If you only manage a clippings folder, add it here.
+- **Tag prefix toggle** — default on. Turn off for state tags without a prefix.
+- **Tag prefix** — default `ReadFlow`. Changing it updates every state whose tag you haven't customized.
+- **State list** — defaults to three states (To Read amber / Reading blue / Archived green). Each has label, tag, color, default-expanded, and destination folder; drag or arrow keys reorder; the last one can't be deleted.
+- **State tags** — auto-generated from the label unless customized, e.g. `ReadFlow_待读`. Once customized, they stay fixed.
+- **Destination folders** — default empty (no file moves). Once set, switching to that state moves the file.
+- **Language** — default `auto`, follows Obsidian. Change to 中文 or English; default state names switch along.
+- **Show delete button** — default off. When on, the panel gets a delete entry that requires Obsidian's delete-to-trash setting and a confirmation dialog.
+- **Status bar counts** — default on, desktop only.
+
+## FAQ
+
+- **Does it change my notes?** Two things: the state tag in YAML, and the file location when a destination folder is configured. Note content is never touched. If you want zero changes, don't enable it.
+- **Does it use the network?** Never. There are no network requests at all.
+- **What happens on a new device?** Settings live in the vault config and sync with Obsidian Sync or similar; note states live in tags and folder positions, which follow the notes themselves. Both devices see the same states.
+- **What if a file with the same name exists at the destination?** The plugin never overwrites: it reports the conflict and leaves the file where it is.
+- **Can I use tags without moving files?** Yes. Leave every destination folder empty and only tags change.
+- **Does it work on mobile?** Yes. The panel and state switching both work; status bar counts are desktop-only.
+
+## Compatibility & privacy
+
+- Requires Obsidian 1.6.6 or later.
+- Works on desktop and mobile.
+- No network requests, no data collection.
+
+## Development
+
+```bash
+npm ci
+npm run check
+```
+
+`check` runs lint, typecheck, tests, and build in order. Tests run standalone via `npm test` (`node build.mjs test`) and cover core logic like state resolution, tag sync, and folder moves. After UI changes, walk through the panel and settings pages in a real Obsidian vault as visual acceptance.
+
+## License
+
+[MIT](LICENSE)
