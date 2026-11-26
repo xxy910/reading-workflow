@@ -1,0 +1,21 @@
+{
+  "name": "readflow",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "lint": "eslint src --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "node build.mjs test",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.14.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.1",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "obsidian": "1.6.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.59.0"
+  }
+}
