@@ -2,8 +2,11 @@
 
 ## 1.0.2
 
+- Community review completed with **Satisfactory** and no errors; 16 advisory items remain. The release is published, but directory inclusion is still pending.
 - Replace the settings section's direct `<h2>` element with Obsidian's setting heading component, resolving the community review error while keeping the same visual hierarchy.
-- 将设置页板块标题改为 Obsidian 原生设置标题组件，修复社区审核 Error，并保持原有视觉层级。
+- Override the native heading container with local `.rsp-section-title` styles so it stays plain text without the default background capsule, padding, or border.
+- 社区审核已完成，结论为 **Satisfactory**，无 Error，剩余 16 条建议项；Release 已发布，但社区目录收录仍在等待合并。
+- 将设置页板块标题改为 Obsidian 原生设置标题组件，修复社区审核 Error；再用局部 `.rsp-section-title` 样式移除默认标题胶囊、内边距和边框，保持原有纯文字视觉层级。
 
 ## 1.0.1
 
