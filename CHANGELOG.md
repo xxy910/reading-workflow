@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Replace the settings section's direct `<h2>` element with Obsidian's setting heading component, resolving the community review error while keeping the same visual hierarchy.
+- 将设置页板块标题改为 Obsidian 原生设置标题组件，修复社区审核 Error，并保持原有视觉层级。
+
 ## 1.0.1
 
 - Rename the plugin to **Reading Workflow** and use the available `reading-workflow` plugin ID. The repository URL and existing `ReadFlow_` tag/folder defaults are unchanged, so existing notes and settings keep working.

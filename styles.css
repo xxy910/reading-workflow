@@ -216,7 +216,8 @@
 }
 .rsp-settings-title .setting-item-name { font-size: var(--font-ui-large, 18px); overflow-wrap: anywhere; }
 .rsp-setting-section { margin-bottom: 24px; }
-.rsp-settings .rsp-setting-section h2 { font-size: var(--font-ui-medium); margin-block-end: 8px !important; font-weight: 650; }
+.rsp-settings .rsp-setting-section .rsp-section-title { margin-block-end: 8px !important; }
+.rsp-settings .rsp-setting-section .rsp-section-title .setting-item-name { font-size: var(--font-ui-medium); font-weight: 650; }
 .rsp-section-description { color: var(--text-muted); font-size: var(--font-ui-small); }
 .rsp-interface-card {
   padding: 2px 12px;

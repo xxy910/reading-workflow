@@ -61,7 +61,7 @@ export class ReadingSettingsTab extends PluginSettingTab {
 
   private section(title: string): HTMLElement {
     const section = this.containerEl.createEl("section", { cls: "rsp-setting-section" });
-    section.createEl("h2", { text: title });
+    new Setting(section).setName(title).setHeading().setClass("rsp-section-title");
     return section;
   }
 
