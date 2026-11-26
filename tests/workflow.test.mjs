@@ -49,7 +49,7 @@ async function host(context, initial, language) {
   }
   class TFolder { constructor(path) { this.path = path; } }
   class Plugin {
-    constructor() { this.disposers = []; this.manifest = { id: "readflow" }; }
+    constructor() { this.disposers = []; this.manifest = { id: "readflow-workflow" }; }
     async loadData() { return structuredClone(stored); }
     async saveData(settings) { stored = structuredClone(settings); }
     register(dispose) { this.disposers.push(dispose); }

@@ -1,6 +1,6 @@
 {
-  "name": "readflow",
-  "version": "1.0.0",
+  "name": "readflow-workflow",
+  "version": "1.0.1",
   "private": true,
   "scripts": {
     "build": "node build.mjs",

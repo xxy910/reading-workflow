@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Change the plugin ID to `readflow-workflow` because `readflow` is already used by another community plugin. The product name and repository URL are unchanged.
+- 将插件 ID 调整为 `readflow-workflow`，避免与社区中已有的 `readflow` 条目冲突；产品名称与仓库地址保持不变。
+
 ## 1.0.0
 
 - First public release of ReadFlow: Reading Workflow.
