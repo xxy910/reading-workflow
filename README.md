@@ -26,8 +26,9 @@ I kept "change tags" and "move files" separate on purpose: if you only want ligh
 - **One-click workflow setup** — creates a "ReadFlow_阅读工作流" root with "01_待读 / 02_在读 / 03_归档" subfolders bound to the default states, behind a confirmation dialog. When to use: you don't want to build folders by hand.
 - **Scope folders** — restrict the plugin to chosen folders; the whole vault is managed by default. When to use: keep the plugin away from your diary or other directories.
 - **Status bar counts** — on desktop, per-state note counts in the status bar; click to open the panel. When to use: a constant glance at how many notes sit in each state.
-- **Command palette** — "Open panel" and "Choose state" commands; the latter switches the current note's state quickly. When to use: keyboard-first workflow.
+- **Command palette** — open the reading workspace, set the current note's state, or switch reading regions from the keyboard.
 - **Interface language** — follows Obsidian's language for Chinese or English, or set it manually. When to use: Obsidian's UI language differs from the language you want.
+- **Reading regions** — separate articles, books, or other reading lists with independent scan scopes, tag prefixes, and status folder bindings.
 
 ## What it does not do
 
@@ -44,6 +45,22 @@ I kept "change tags" and "move files" separate on purpose: if you only want ligh
 1. Download `main.js`, `manifest.json`, and `styles.css` from [Releases](https://github.com/xxy910/reading-workflow/releases).
 2. Put them into `.obsidian/plugins/reading-workflow/` in your vault.
 3. Restart Obsidian and enable the plugin under Community plugins.
+
+## Reading regions
+
+- First launch starts with one region named **Reading** and empty folder bindings. Choose existing folders in settings or click **Initialize** to create them.
+- Switch sheets in settings to edit their configuration. Open a note to show its matching region in the panel, or browse another region using the panel tabs or `Switch reading region`. Panel navigation keeps the settings tab selected and leaves note paths and YAML unchanged.
+- Each region owns its scan scope, state labels and tags, destination folders, and retired tags. When a region folder is renamed or moved in the vault, bindings follow it if the new paths are valid. Conflicting bindings pause synchronization for affected notes.
+- Use **+** in settings to add a region with empty paths. Use **Manage selected region** to rename or delete it. Each region saves its own prefix and switch. Default tags follow the region's prefix, while manually entered tags stay as entered. Deleting a region removes its settings and keeps its notes.
+- Upgrading from a single-region version moves the existing scan scope, folder bindings, tags, labels, colors, order, and tag prefix settings into **Reading**. Migration itself leaves your notes in place and preserves their YAML.
+
+## Local multi-region package
+
+`npm run build:local` writes `dist/local/reading-workflow-multi/{manifest.json,main.js,styles.css}` for local evaluation. It is not a Release asset and is not installed by the build. Use a separate `.obsidian/plugins/reading-workflow-multi/` directory; the package has its own ID, commands (`reading-workflow-multi:...`), panel view, and `data.json`. It never reads, migrates, or overwrites the official plugin's configuration.
+
+The two plugins can scan the same notes, including an old configuration that scans the whole vault. While the original `reading-workflow` is enabled, or if its state cannot be verified, the local package is read-only: it allows browsing, region switching, and changing its own settings, but disables tag syncing, file moves, deletion, and folder creation. Note writes resume only after the original plugin is confirmed disabled. The original plugin is not controlled or modified by the local package.
+
+To exit the trial, disable or remove `reading-workflow-multi`; no notes in the official workflow need to be reverted. To make the local package the writer instead, disable `reading-workflow` first, verify its automatic actions are stopped, then enable the local package. The build does not touch an installed vault or any notes.
 
 ## First three steps
 
@@ -83,9 +100,10 @@ I kept "change tags" and "move files" separate on purpose: if you only want ligh
 ```bash
 npm ci
 npm run check
+npm run build:local
 ```
 
-`check` runs lint, typecheck, tests, and build in order. Tests run standalone via `npm test` (`node build.mjs test`) and cover core logic like state resolution, tag sync, and folder moves. After UI changes, walk through the panel and settings pages in a real Obsidian vault as visual acceptance.
+`check` runs lint, typecheck, tests, and the official build in order. `build:local` is a separate command and does not change official output or Release assets. Tests run standalone via `npm test` (`node build.mjs test`) and cover core logic like state resolution, region isolation, tag sync, and folder moves. After UI changes, walk through the panel and settings pages in an isolated test vault as visual acceptance.
 
 ## License
 

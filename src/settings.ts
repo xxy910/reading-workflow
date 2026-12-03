@@ -1,11 +1,12 @@
-import { DropdownComponent, FuzzySuggestModal, Notice, PluginSettingTab, setIcon, setTooltip, Setting, TextComponent, TFolder, ToggleComponent } from "obsidian";
+import { DropdownComponent, FuzzySuggestModal, Modal, Notice, PluginSettingTab, setIcon, setTooltip, Setting, TextComponent, TFolder, ToggleComponent } from "obsidian";
 import type { App } from "obsidian";
 import {
-  cleanFolder, cleanPrefix, cleanTag, colors, defaultPrefix, duplicateFolder, localizeDefaultStates,
-  makeTag, stateLabel, syncDefaultTags, tagKey, validateTagMappings,
+  cleanFolder, cleanPrefix, cleanTag, colors, defaultPrefix, defaultSettings, duplicateFolder, localizeDefaultStates,
+  makeTag, stateLabel, syncDefaultTags, tagKey, validateRegions, validateTagMappings,
 } from "./core";
-import type { Language, Settings, State } from "./core";
+import type { Language, Region, Settings, State } from "./core";
 import type ReadingStatus from "./main";
+import { en } from "./en";
 
 type Update = (settings: Settings) => Settings | Promise<Settings>;
 
@@ -26,6 +27,23 @@ class FolderPicker extends FuzzySuggestModal<TFolder> {
 
 class InvalidField extends Error {}
 
+class RegionDeleteModal extends Modal {
+  constructor(app: App, private readonly text: typeof en, private readonly name: string, private readonly confirm: () => Promise<void>) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.setTitle(this.text.deleteRegion);
+    this.contentEl.createEl("p", { text: `${this.text.deleteRegionConfirm} ${this.name}` });
+    const actions = this.contentEl.createDiv({ cls: "modal-button-container rsp-actions" });
+    actions.createEl("button", { text: this.text.cancel }).addEventListener("click", () => this.close());
+    actions.createEl("button", { cls: "mod-warning", text: this.text.deleteRegion }).addEventListener("click", () => {
+      this.close();
+      void this.confirm();
+    });
+  }
+}
+
 export class ReadingSettingsTab extends PluginSettingTab {
   private fieldNumber = 0;
   private readonly newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -44,6 +62,7 @@ export class ReadingSettingsTab extends PluginSettingTab {
     this.containerEl.empty();
     this.containerEl.addClass("rsp-settings");
     new Setting(this.containerEl).setName(this.text.title).setHeading().setClass("rsp-settings-title");
+    this.regionSettings();
     this.scope();
     this.stateSettings();
     this.interface();
@@ -63,6 +82,79 @@ export class ReadingSettingsTab extends PluginSettingTab {
     const section = this.containerEl.createEl("section", { cls: "rsp-setting-section" });
     new Setting(section).setName(title).setHeading().setClass("rsp-section-title");
     return section;
+  }
+
+  private regionSettings(): void {
+    const text = this.text;
+    const section = this.section(text.regions);
+    const bar = section.createDiv({ cls: "rsp-region-bar" });
+    this.plugin.renderRegionTabs(bar);
+    const add = bar.createEl("button", {
+      cls: "rsp-add-region", text: "+", attr: { type: "button", "aria-label": text.newRegion, title: text.newRegion },
+    });
+    const feedback = this.feedback(section);
+    add.addEventListener("click", () => void this.save(feedback, (current) => {
+      const region = this.newRegion(current);
+      const regions = [...current.regions, region];
+      if (validateRegions({ regions }).length) throw new InvalidField(text.regionConflict);
+      return { ...current, regions, activeRegionId: region.id };
+    }).then((saved) => { if (saved) this.display(); }));
+
+    const { regions, activeRegionId } = this.plugin.settings;
+    const region = regions.find(({ id }) => id === activeRegionId);
+    if (!region) return;
+    if (regions.length > 1) {
+      section.createEl("p", { cls: "rsp-section-description", text: text.regionHelp });
+    }
+    const edit = section.createEl("details", { cls: "rsp-region-edit" });
+    edit.createEl("summary", { text: text.editRegion });
+    const controls = edit.createDiv({ cls: "rsp-region-controls" });
+    const currentName = this.plugin.regionName(region);
+    const name = new TextComponent(controls).setValue(currentName);
+    name.inputEl.setAttribute("aria-label", text.regionName);
+    const rename = controls.createEl("button", { text: text.renameRegion, attr: { type: "button" } });
+    const saveName = async () => {
+      const value = name.inputEl.value.trim();
+      if (!value || value === currentName) {
+        name.setValue(currentName);
+        return;
+      }
+      const saved = await this.save(feedback, (current) => ({
+        ...current, regions: current.regions.map((entry) => entry.id === region.id
+          ? { ...entry, name: value, defaultName: undefined } : entry),
+      }));
+      if (saved) this.display();
+    };
+    rename.addEventListener("click", () => void saveName());
+    name.inputEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) void saveName();
+    });
+    if (regions.length <= 1) return;
+    const remove = controls.createEl("button", { text: text.deleteRegion, attr: { type: "button" } });
+    remove.addEventListener("click", () => {
+      new RegionDeleteModal(this.plugin.app, text, currentName, async () => {
+        const saved = await this.save(feedback, (current) => {
+          if (current.regions.length <= 1) throw new InvalidField(text.keepRegion);
+          const remaining = current.regions.filter(({ id }) => id !== region.id);
+          if (validateRegions({ regions: remaining }).length) throw new InvalidField(text.regionConflict);
+          return { ...current, regions: remaining,
+            activeRegionId: current.activeRegionId === region.id ? remaining[0].id : current.activeRegionId };
+        });
+        if (saved) this.display();
+      }).open();
+    });
+  }
+
+  private newRegion(current: Settings): Region {
+    const number = current.regions.length + 1;
+    const states = defaultSettings(this.plugin.uiLanguage()).states.map((state) => ({
+      ...state, folder: "", tag: makeTag(stateLabel(state), current.prefixEnabled, current.prefix),
+    }));
+    return {
+      id: this.newId(), name: `${this.text.newRegion} ${number}`, workflowFolder: "",
+      prefix: current.prefix, prefixEnabled: current.prefixEnabled,
+      states, includeFolders: [], retiredTags: [], workflowInitialized: false,
+    };
   }
 
   private field(parent: HTMLElement, name: string) {
@@ -190,12 +282,14 @@ export class ReadingSettingsTab extends PluginSettingTab {
 
   private prefixSettings(parent: HTMLElement): void {
     const text = this.text;
+    const regionId = this.plugin.settings.activeRegionId;
     const { row, feedback } = this.field(parent, text.prefix);
     const preview = row.descEl.createDiv({ cls: "rsp-prefix-preview" });
     row.addToggle((toggle) => {
       toggle.toggleEl.setAttribute("aria-label", text.prefixEnabled);
       toggle.setValue(this.plugin.settings.prefixEnabled).onChange(async (value) => {
         const saved = await this.save(feedback, (current) => {
+          if (current.activeRegionId !== regionId) return current;
           const states = syncDefaultTags(current, value);
           const error = validateTagMappings(states);
           if (error) throw new InvalidField(text[error]);
@@ -219,6 +313,7 @@ export class ReadingSettingsTab extends PluginSettingTab {
       const value = input.inputEl.value;
       requested = value;
       void this.save(feedback, (current) => {
+        if (current.activeRegionId !== regionId) return current;
         const prefix = cleanPrefix(value);
         if (prefix === null) throw new InvalidField(text.badPrefix);
         const states = syncDefaultTags(current, undefined, prefix);

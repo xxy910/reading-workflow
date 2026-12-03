@@ -475,3 +475,66 @@ button.rsp-status-button {
   .rsp-settings .rsp-prefix-value > span { white-space: nowrap; }
   .rsp-settings .rsp-prefix-value input { width: 6em; }
 }
+.rsp-region-bar,
+.rsp-region-tabs,
+.rsp-region-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  min-width: 0;
+}
+
+.rsp-region-tabs {
+  overflow-x: auto;
+  padding: 3px 3px 5px;
+}
+
+.rsp-region-tabs .rsp-region-tab {
+  display: block;
+  flex: 0 0 auto;
+  max-width: min(14rem, 65vw);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  box-shadow: none;
+}
+
+.rsp-region-tabs .rsp-region-tab[aria-pressed="true"] {
+  background: var(--background-secondary);
+  color: var(--text-accent);
+  border-bottom-color: var(--interactive-accent);
+  font-weight: 600;
+}
+
+.rsp-region-bar .rsp-add-region {
+  flex: 0 0 auto;
+}
+
+.rsp-region-edit {
+  margin-top: var(--size-2-3);
+}
+
+.rsp-region-edit summary {
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.rsp-region-controls {
+  flex-wrap: wrap;
+  margin-top: var(--size-2-2);
+}
+
+.rsp-region-controls input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rsp-readonly-notice {
+  margin: var(--size-2-2) 0;
+  padding: var(--size-2-3);
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-warning);
+  color: var(--text-normal);
+}

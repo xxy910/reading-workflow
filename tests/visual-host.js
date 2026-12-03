@@ -276,7 +276,29 @@ window.mountReadingStatus = async (New) => {
   if (mode.startsWith("settings")) document.body.classList.add("host-settings-mode");
   if (mode === "overview" || mode === "workflow-setup") document.body.classList.add("host-overview");
   const { app, leaf } = makeApp(document.querySelector("#new"), mode);
-  const plugin = Object.assign(new New(), { app, manifest: { id: "reading-workflow", name: "Reading Workflow" } });
+  const local = mode === "readonly";
+  if (local) {
+    app.plugins = {
+      enabledPlugins: new Set(["reading-workflow", "reading-workflow-multi"]),
+      getPlugin: () => ({ manifest: { id: "reading-workflow" } }),
+    };
+  }
+  const plugin = Object.assign(new New(), { app, manifest: {
+    id: local ? "reading-workflow-multi" : "reading-workflow",
+    name: local ? "Reading Workflow Multi" : "Reading Workflow",
+  } });
+  if ((!mode.startsWith("settings") && mode !== "workflow-setup") || mode === "settings-regions") {
+    plugin.stored = structuredClone(plugin.settings);
+    const [first] = plugin.stored.regions;
+    first.name = "存档";
+    first.defaultName = undefined;
+    plugin.stored.regions.push({
+      ...first, id: "books-fixture", name: "读书笔记", prefix: "Books", workflowFolder: "BooksFlow",
+      states: first.states.map((state) => ({
+        ...state, label: `${state.label}（书籍）`, tag: `Books_${state.label}（书籍）`, labelCustom: true,
+      })),
+    });
+  }
   if (mode === "settings-edit" || mode === "workflow-setup") {
     plugin.persist = true;
     const saved = sessionStorage.getItem("reading-status-settings");
@@ -287,6 +309,10 @@ window.mountReadingStatus = async (New) => {
     plugin.settings.states.forEach((state, index) => {
       state.folder = [library, reading, archive][index] ?? "";
     });
+    plugin.settings.regions = plugin.settings.regions.map((region) =>
+      region.id === plugin.settings.activeRegionId
+        ? { ...region, states: plugin.settings.states.map((state) => ({ ...state })) }
+        : region);
     plugin.refresh();
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   }

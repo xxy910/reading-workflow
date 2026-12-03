@@ -48,7 +48,7 @@ export const en = {
   prefixEnabled: "Add the prefix to default tags",
   prefixValue: "Prefix",
   prefixPreview: "Default tags",
-  badPrefix: "Use letters, numbers, hyphens or underscores. The prefix cannot be empty or only numbers.",
+  badPrefix: "Use letters (including Chinese characters), numbers, hyphens or underscores. The prefix cannot be empty or only numbers.",
   initializeWorkflow: "Set up workflow folders",
   initializeShort: "Initialize",
   workflowConfirmTitle: "Restore the default statuses?",
@@ -86,6 +86,21 @@ export const en = {
   badTag: "Enter a valid tag",
   duplicateTag: "Another state already uses this tag",
   duplicateItem: "Already added",
-} as const;
+  region: "Reading region",
+  switchRegion: "Switch reading region",
+  regions: "Reading regions",
+  regionHelp: "Use separate sheets for articles, books, or other reading lists. Choose the scan scope and status folders for the selected sheet below.",
+  editRegion: "Manage selected region",
+  renameRegion: "Rename",
+  regionName: "Region name",
+  regionFolder: "Workflow folder",
+  newRegion: "Add region",
+  deleteRegion: "Delete region",
+  deleteRegionConfirm: "Delete this region? Notes stay in place and their YAML stays unchanged.",
+  keepRegion: "Keep at least one region",
+  duplicateRegion: "A region with this workflow folder already exists",
+  regionConflict: "This change conflicts with another region",
+  readOnlyNotice: "The official Reading Workflow plugin is enabled or its status is unknown. This local package is read-only. You can browse notes and switch regions.",
+};
 
 export type Copy = Record<keyof typeof en, string>;

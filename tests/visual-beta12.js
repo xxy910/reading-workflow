@@ -16,7 +16,7 @@ async (page) => {
     await target.evaluate(() => document.fonts.ready);
   };
   const shot = (target, name) =>
-    target.screenshot({ path: `output/playwright/beta12-${name}.png`, animations: "disabled" });
+    target.screenshot({ path: `output/playwright/v110-${name}.png`, animations: "disabled" });
   const scrollToBottom = (target) => target.evaluate(() => {
     for (const element of [document.querySelector("#settings"), document.querySelector("#settings-pane .vertical-tab-container")]) {
       if (element) element.scrollTop = element.scrollHeight;
@@ -38,6 +38,11 @@ async (page) => {
       rowOverflow: rows.map((row) => row.scrollWidth - row.clientWidth).filter((value) => value > 0).length,
       statusBar: document.querySelector(".host-status")?.textContent ?? "",
       statusBarDetails: document.querySelector(".host-status button")?.getAttribute("title") ?? "",
+      regionOptions: [...panel.querySelectorAll(".rsp-region-tab")].map((tab) => tab.textContent),
+      activeRegion: panel.querySelector('.rsp-region-tab[aria-pressed="true"]')?.textContent ?? "",
+      regionManagement: panel.querySelectorAll(".rsp-add-region, .rsp-region-edit").length,
+      readOnly: Boolean(panel.querySelector(".rsp-readonly-notice")),
+      actionButtons: panel.querySelectorAll(".rsp-mark, .rsp-current-status-actions button, .rsp-btn-delete").length,
     };
   });
   const settingsFacts = (target) => target.evaluate(() => {
@@ -49,7 +54,8 @@ async (page) => {
     const cardRows = card ? [...card.querySelectorAll(".setting-item")] : [];
     const boxes = cardRows.map((row) => row.getBoundingClientRect());
     return {
-      sections: [...pane.querySelectorAll(":scope > .rsp-setting-section > h2")].map((node) => node.textContent),
+      sections: [...pane.querySelectorAll(":scope > .rsp-setting-section > .rsp-section-title .setting-item-name")]
+        .map((node) => node.textContent),
       setupText: setup?.querySelector("button")?.textContent,
       setupAfterDisplay: displayIndex >= 0 && rows.indexOf(setup) > displayIndex,
       cardRows: cardRows.length,
@@ -61,14 +67,20 @@ async (page) => {
         return style.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(style.borderRadius) === 0;
       }),
       paneOverflow: pane.scrollWidth - pane.clientWidth,
+      regionRows: pane.querySelectorAll(".rsp-region-tab").length,
+      regionNames: [...pane.querySelectorAll(".rsp-region-tab")].map((tab) => tab.textContent),
+      addRegion: pane.querySelector(".rsp-add-region")?.getAttribute("aria-label") ?? "",
     };
   });
 
   await prepare(page);
-  await page.setViewportSize({ width: 1180, height: 940 });
+  await page.setViewportSize({ width: 1440, height: 940 });
   await visit(page, "settings");
   const settings = await settingsFacts(page);
-  check(settings.sections.join("|") === "扫描范围|状态配置|界面与显示", `Section order: ${settings.sections}`);
+  check(settings.sections.join("|") === "阅读区域|扫描范围|状态配置|界面与显示", `Section order: ${settings.sections}`);
+  check(settings.regionRows === 1, `Region rows: ${settings.regionRows}`);
+  check(settings.regionNames.join("|") === "阅读", `Region names: ${settings.regionNames}`);
+  check(settings.addRegion.includes("新增区域"), `Add region: ${settings.addRegion}`);
   check(settings.setupText === "初始化", `Initialize button: ${settings.setupText}`);
   check(settings.setupAfterDisplay, "Initialize row is not below Interface & display");
   check(settings.cardRows === 4, `Interface card rows: ${settings.cardRows}`);
@@ -78,8 +90,47 @@ async (page) => {
   check(settings.cardRowFlat, "Interface rows still render as separate cards");
   check(settings.paneOverflow <= 0, `Settings overflow: ${settings.paneOverflow}`);
   await shot(page, "settings");
+  await page.locator(".rsp-add-region").click();
+  await page.locator('#settings .rsp-region-tab[aria-pressed="true"]').filter({ hasText: "新增区域" }).waitFor();
+  check(await page.locator("#settings .rsp-region-tab").count() === 2, "Adding a region did not persist");
+  check(await page.evaluate(() => window.readingStatus.stored.regions.every(
+    (region) => !region.workflowFolder && !region.includeFolders.length && region.states.every((state) => !state.folder))),
+    "A new region has a preset path");
+  await page.locator("#settings .rsp-region-edit summary").click();
+  const addedName = page.locator("#settings .rsp-region-edit input");
+  await addedName.fill("论文");
+  await addedName.press("Enter");
+  await page.locator('#settings .rsp-region-tab[aria-pressed="true"]').filter({ hasText: "论文" }).waitFor();
+  await page.locator("#settings .rsp-region-tab").first().click();
+  await page.locator('#settings .rsp-region-tab[aria-pressed="true"]').filter({ hasText: "阅读" }).waitFor();
+  await page.locator("#settings .rsp-region-tab").nth(1).click();
+  await page.locator("#settings .rsp-region-edit summary").click();
+  await page.locator("#settings .rsp-region-edit").getByRole("button", { name: "删除区域" }).click();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  check(await page.locator("#settings .rsp-region-tab").count() === 2, "Canceling deletion removed a region");
+  await page.locator("#settings .rsp-region-edit").getByRole("button", { name: "删除区域" }).click();
+  await page.locator(".host-dialog button.mod-warning").click();
+  await page.locator("#settings .rsp-region-tab").nth(1).waitFor({ state: "detached" });
   await scrollToBottom(page);
   await shot(page, "settings-bottom");
+
+  await visit(page, "settings-regions");
+  await page.locator("#settings .rsp-region-tab").nth(1).click();
+  const prefix = page.locator("#settings .rsp-prefix-value input");
+  check(await prefix.inputValue() === "Books", "The books region is missing its preset prefix");
+  await prefix.fill("ReadFlowTEST");
+  await prefix.press("Enter");
+  const firstTag = page.locator('#settings input[data-field="tag"]').first();
+  await firstTag.evaluate((input) => input.blur());
+  await page.waitForFunction(() => document.querySelector('#settings input[data-field="tag"]').value === "ReadFlowTEST_待读（书籍）");
+  await page.locator("#settings").getByRole("switch", { name: "为默认标签加上前缀" }).click();
+  await page.waitForFunction(() => document.querySelector('#settings input[data-field="tag"]').value === "待读（书籍）");
+  await page.locator("#settings .rsp-region-tab").first().click();
+  check(await prefix.inputValue() === "ReadFlow", "The archive prefix changed while editing books");
+  await page.locator("#settings .rsp-region-tab").nth(1).click();
+  check(await prefix.inputValue() === "ReadFlowTEST", "The books prefix did not persist when switching sheets");
+  check(await firstTag.inputValue() === "待读（书籍）", "The books prefix toggle did not persist");
+  await shot(page, "settings-regions");
 
   await visit(page, "settings-dark");
   const darkSettings = await settingsFacts(page);
@@ -97,6 +148,8 @@ async (page) => {
   check(light.setupText === false && light.setupNodes === 0, "Workspace still shows the initialize entry");
   check(light.openGroups.length === 3, `Light default expansion: ${light.openGroups}`);
   check(light.rows > 0, "Light workspace has no rows");
+  check(light.regionOptions.join("|") === "存档|读书笔记", `Light regions: ${light.regionOptions}`);
+  check(light.activeRegion === "存档", `Light active region: ${light.activeRegion}`);
   check(light.overflow <= 0 && light.rowOverflow === 0, `Light overflow: ${light.overflow}/${light.rowOverflow}`);
   check(/^管理笔记: \d+$/.test(light.statusBar.trim()), `Status bar: ${light.statusBar}`);
   check(light.statusBarDetails.includes("待读") && !light.statusBarDetails.includes("未标记"),
@@ -117,6 +170,22 @@ async (page) => {
     "阅读笔记/待整理/01 组织如何使用知识：从研究笔记、跨团队协作到长期归档的完整观察与复盘.md"));
   await page.waitForTimeout(80);
   await shot(page, "workspace-light");
+  check(light.regionManagement === 0, "Panel offers region management");
+  await page.locator(".rsp-panel .rsp-region-tab").nth(1).click();
+  await page.waitForTimeout(80);
+  const switched = await panelFacts(page);
+  check(switched.activeRegion === "读书笔记", `Switched active region: ${switched.activeRegion}`);
+  check(switched.groups.join("|") === "待读（书籍）|在读（书籍）|归档（书籍）", `Switched groups: ${switched.groups}`);
+  check(await page.locator(".rsp-current-status-actions button").count() === 0,
+    "The active note from the archive region still offers book status actions");
+  await shot(page, "workspace-books");
+
+  await visit(page, "readonly");
+  const readOnly = await panelFacts(page);
+  check(readOnly.readOnly, "Read-only notice is missing");
+  check(readOnly.actionButtons === 0, `Read-only actions: ${readOnly.actionButtons}`);
+  check(readOnly.regionOptions.length === 2, `Read-only regions: ${readOnly.regionOptions}`);
+  await shot(page, "workspace-readonly");
 
   await visit(page, "dark");
   const dark = await panelFacts(page);
@@ -147,5 +216,5 @@ async (page) => {
 
   await touch.close();
   check(errors.length === 0, errors.join(" | "));
-  return { light, dark, narrow, settings, darkSettings, narrowSettings, errors };
+  return { light, switched, readOnly, dark, narrow, settings, darkSettings, narrowSettings, errors };
 }

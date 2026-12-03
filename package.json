@@ -1,9 +1,10 @@
 {
   "name": "reading-workflow",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "build": "node build.mjs",
+    "build:local": "node build.mjs local",
     "lint": "eslint src --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "node build.mjs test",

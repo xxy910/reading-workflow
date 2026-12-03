@@ -2,10 +2,29 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addWorkflowFolder, archiveTarget, cleanFolder, cleanPrefix, cleanTag, defaultSettings, duplicateFolder, folderStatus, initializeWorkflow, inScope, interfaceLanguage,
-  followFolderMove, isTrashEnabled, loadSettings, localizeDefaultStates, makeTag, moveArchive, parseTags, planTagUpdate,
-  rememberReplacedTags, stateLabel, syncDefaultTags,
+  followAllRegionFolderMove, followFolderMove, isTrashEnabled, loadSettings, localizeDefaultStates, makeTag, moveArchive,
+  makeRegionId, parseTags, planTagUpdate, regionById, regionSnapshot, regionsForPath, rememberReplacedTags, replaceRegion,
+  authoritativeRegionForPath, scopedFolderStatus, stateLabel, syncDefaultTags, validateRegions,
   validateTagMappings, workflowRoot,
 } from "../src/core";
+
+function multiRegionSettings() {
+  const settings = defaultSettings();
+  const archiveRoot = "Library/Articles";
+  const booksRoot = "Library/Books";
+  const makeFixtureRegion = (root: string, name: string, prefix: string, suffix: string) => {
+    const states = settings.states.map((state, index) => {
+      const label = `${state.label}${suffix}`;
+      return { ...state, label, labelCustom: Boolean(suffix), tag: makeTag(label, true, prefix),
+        folder: `${root}/0${index + 1}_${label}` };
+    });
+    return { ...settings.regions[0], defaultName: undefined, id: makeRegionId(root), name, prefix, workflowFolder: root, states };
+  };
+  const archive = makeFixtureRegion(archiveRoot, "存档", "ReadFlow", "");
+  const books = makeFixtureRegion(booksRoot, "读书笔记", "Books", "（书籍）");
+  return { ...settings, states: archive.states, workflowFolder: archiveRoot,
+    regions: [archive, books].map(({ defaultName: _defaultName, ...region }) => region), activeRegionId: archive.id };
+}
 
 test("fresh installs manage the vault and leave archiving and deletion off", () => {
   const settings = defaultSettings();
@@ -20,6 +39,35 @@ test("fresh installs manage the vault and leave archiving and deletion off", () 
   assert.equal(settings.showDelete, false);
   assert.equal(settings.showStatusBar, true);
   assert.deepEqual(settings.states.map(({ defaultExpanded }) => defaultExpanded), [true, true, true]);
+});
+
+test("legacy book preset tags follow their own prefix while manual tags stay fixed", () => {
+  const current = multiRegionSettings();
+  const [archive, books] = current.regions;
+  const oldBooks = {
+    ...books, prefix: undefined, prefixEnabled: undefined,
+    states: books.states.map((state, index) => ({
+      ...state, tagCustom: true, ...(index === 2 ? { tag: "manual/books" } : {}),
+    })),
+  };
+  const loaded = loadSettings({ ...current, prefix: "Articles", prefixEnabled: false,
+    regions: [{ ...archive, prefix: undefined, prefixEnabled: undefined }, oldBooks], activeRegionId: books.id });
+  assert.equal(loaded.prefix, "Books");
+  assert.equal(loaded.prefixEnabled, true);
+  assert.equal(loaded.states[0].tagCustom, false);
+  const edited = { ...loaded, prefixEnabled: false, prefix: "ReadFlowTEST",
+    states: syncDefaultTags(loaded, false, "ReadFlowTEST") };
+  assert.equal(edited.states[0].tag, "待读（书籍）");
+  assert.equal(syncDefaultTags(edited, true)[0].tag, "ReadFlowTEST_待读（书籍）");
+  assert.equal(syncDefaultTags(edited, true)[2].tag, "manual/books");
+  const saved = replaceRegion(edited, books.id, edited);
+  assert.equal(saved.result, "ok");
+  if (saved.result !== "ok") return;
+  const reloaded = loadSettings(saved.settings);
+  assert.equal(regionSnapshot(reloaded, archive.id)?.prefix, "Articles");
+  assert.equal(regionSnapshot(reloaded, archive.id)?.prefixEnabled, false);
+  assert.equal(regionSnapshot(reloaded, books.id)?.prefix, "ReadFlowTEST");
+  assert.equal(regionSnapshot(reloaded, books.id)?.prefixEnabled, false);
 });
 
 test("selected folders include descendants and exclude all other paths", () => {
@@ -170,6 +218,7 @@ test("renaming a default label keeps its tag in sync until the tag is edited man
     ["ReadFlow_稍后读", "ReadFlow_在读", "ReadFlow_归档"]);
   settings.states[0] = { ...settings.states[0], tag: "mine/稍后", tagCustom: true };
   assert.equal(syncDefaultTags(settings, true, "books")[0].tag, "mine/稍后");
+  settings.regions[0].states[0] = settings.states[0];
   const migrated = loadSettings({ ...settings, prefix: "readflow" });
   assert.equal(migrated.prefix, "ReadFlow");
   assert.equal(localizeDefaultStates(migrated, "zh")[0].tag, "mine/稍后");
@@ -198,31 +247,33 @@ test("initialization replaces bindings, reuses folders, adds missing children an
       },
     };
   };
-  const expected = ["01_待读", "02_在读", "03_归档"].map((name) => `${workflowRoot}/${name}`);
-  const folders = operations([workflowRoot, expected[0]]);
   const settings = defaultSettings();
+  const activeRoot = workflowRoot;
+  const expected = ["01_待读", "02_在读", "03_归档"].map((name) => `${activeRoot}/${name}`);
+  const folders = operations([activeRoot, expected[0]]);
   settings.states[0].folder = "Custom";
   settings.includeFolders = ["Custom"];
   assert.equal((await addWorkflowFolder(settings.states[0], settings, folders)).folder, "Custom");
   const created = await initializeWorkflow(settings, folders);
   assert.deepEqual(created.states.map(({ folder }) => folder), expected);
-  assert.deepEqual(created.includeFolders, ["Custom", workflowRoot]);
-  assert.deepEqual([...folders.folders], [workflowRoot, ...expected]);
+  assert.deepEqual(created.includeFolders, ["Custom", activeRoot]);
+  assert.deepEqual([...folders.folders], [activeRoot, ...expected]);
   assert.equal(settings.states[0].folder, "Custom");
   assert.deepEqual(await initializeWorkflow(created, {
     ...folders, createFolder: async () => assert.fail("A preexisting folder must be reused"),
   }), created);
   const extra = { ...settings.states[0], id: "custom", tag: "mine" };
-  assert.equal((await addWorkflowFolder(extra, created, folders)).folder, `${workflowRoot}/04_待读`);
+  assert.equal((await addWorkflowFolder(extra, created, folders)).folder, `${activeRoot}/04_待读`);
   await assert.rejects(initializeWorkflow(settings, operations([], expected[1])), /permission denied/);
   assert.equal(settings.workflowInitialized, false);
   const english = await initializeWorkflow(defaultSettings("en"), operations([]), "en");
-  assert.deepEqual(english.states.map(({ folder }) => folder), ["01_To Read", "02_Reading", "03_Archived"].map((name) => `${workflowRoot}/${name}`));
+  const englishRoot = workflowRoot;
+  assert.deepEqual(english.states.map(({ folder }) => folder), ["01_To Read", "02_Reading", "03_Archived"].map((name) => `${englishRoot}/${name}`));
   assert.deepEqual(english.includeFolders, []);
   const customized = { ...created, prefix: "Books", prefixEnabled: false, states: [extra, ...created.states].reverse() };
   const reset = await initializeWorkflow(customized, folders);
   assert.deepEqual(reset, created);
-  assert.equal(folders.folders.has(`${workflowRoot}/04_待读`), true);
+  assert.equal(folders.folders.has(`${activeRoot}/04_待读`), true);
 });
 
 test("beta.5 defaults localize while unflagged custom tags and explicit empty labels survive", () => {
@@ -233,7 +284,8 @@ test("beta.5 defaults localize while unflagged custom tags and explicit empty la
   const english = localizeDefaultStates(legacy, "en");
   assert.deepEqual(english.map(({ tag, label }) => [tag, label]), [["ReadFlow_to_read", "To Read"], ["my-reading", ""]]);
   const settings = defaultSettings("en");
-  settings.states[0] = { ...settings.states[0], label: "Read Later", tag: "readflow_read_later", labelCustom: true };
+  settings.states[0] = { ...settings.states[0], label: "Read Later", tag: "ReadFlow_read_later", labelCustom: true };
+  settings.regions[0].states[0] = settings.states[0];
   assert.equal(syncDefaultTags(loadSettings(settings), false)[0].tag, "read_later");
 });
 
@@ -388,7 +440,174 @@ test("custom state IDs and order survive load; corrupt states do not create dupl
   const settings = loadSettings({ states: [custom, ...states, null, { ...custom, id: "duplicate" }, { ...custom, tag: "other" }] });
   assert.deepEqual(settings.states.map(({ id }) => id), ["custom", "todo", "doing", "done"]);
   assert.deepEqual(settings.states[0], { ...custom, tag: "reading/精读", label: "", tagCustom: true, labelCustom: false });
-  assert.deepEqual(loadSettings({ states: [{ id: "bad", tag: "" }] }).states, states);
+  assert.deepEqual(loadSettings({ states: [{ id: "bad", tag: "" }] }).states, loadSettings(null).states);
   assert.equal(loadSettings({ states: [custom] }).states.length, 1);
   assert.equal(loadSettings({ states: [{ ...states[2], tag: "归档" }] }).states[0].tag, "归档");
+});
+
+test("fresh settings start with one localized reading region and no configured paths", () => {
+  for (const [locale, name] of [["zh", "阅读"], ["en", "Reading"]] as const) {
+    const settings = loadSettings(null, locale);
+    assert.equal(settings.regions.length, 1);
+    assert.equal(settings.regions[0].name, name);
+    assert.equal(settings.activeRegionId, settings.regions[0].id);
+    assert.equal(settings.workflowFolder, "");
+    assert.deepEqual(defaultSettings(locale), settings);
+    assert.deepEqual(loadSettings({}, locale), settings);
+    assert.deepEqual(settings.includeFolders, []);
+    assert.ok(settings.states.every(({ folder }) => folder === ""));
+    assert.deepEqual(loadSettings(settings, locale), settings);
+  }
+});
+
+test("previous multi-region presets retain their saved bindings", () => {
+  const settings = multiRegionSettings();
+  const [archive, books] = settings.regions;
+  assert.deepEqual(settings.states.map(({ folder }) => folder), [
+    "Library/Articles/01_待读", "Library/Articles/02_在读", "Library/Articles/03_归档",
+  ]);
+  assert.deepEqual(books.states.map(({ folder }) => folder), [
+    "Library/Books/01_待读（书籍）", "Library/Books/02_在读（书籍）", "Library/Books/03_归档（书籍）",
+  ]);
+  assert.deepEqual(books.states.map(({ tag }) => tag), [
+    "Books_待读（书籍）", "Books_在读（书籍）", "Books_归档（书籍）",
+  ]);
+  assert.deepEqual(loadSettings(settings), settings);
+  assert.deepEqual(validateRegions(settings), []);
+  assert.notEqual(archive.id, books.id);
+});
+
+test("legacy single-region settings preserve every binding and prefix in the localized first region", () => {
+  const stored = {
+    language: "auto",
+    legacyDefaultsMigrated: true,
+    prefixEnabled: false,
+    prefix: "readflow",
+    workflowFolder: "Custom/Library",
+    includeFolders: ["Custom/Outside", "Custom/Library"],
+    retiredTags: ["#Old/Old", "#Old_Old"],
+    inboxFolder: "Custom/From/Inbox",
+    archiveFolder: "Custom/To/Archive",
+    states: [
+      { id: "todo", tag: "custom/to-read", label: "Read later", folder: "Custom/From/Inbox", defaultExpanded: false, color: "slate", tagCustom: false, labelCustom: false },
+      { id: "doing", tag: "custom/reading", label: "Reading now", folder: "Custom/Doing", defaultExpanded: true, color: "violet", tagCustom: true, labelCustom: true },
+      { id: "done", tag: "custom/finished", label: "Filed", folder: "Custom/To/Archive", defaultExpanded: true, color: "amber", tagCustom: true, labelCustom: true },
+    ],
+  };
+  const settings = loadSettings(stored);
+  const region = regionById(settings, settings.activeRegionId!);
+  assert.equal(region?.workflowFolder, "Custom/Library");
+  assert.equal(settings.regions.length, 1);
+  assert.equal(region?.name, "阅读");
+  assert.equal(loadSettings(stored, "en").regions[0].name, "Reading");
+  assert.equal(region?.prefix, "readflow");
+  assert.equal(region?.prefixEnabled, false);
+  assert.deepEqual(region?.states, stored.states);
+  assert.deepEqual(settings.states.map(({ folder, defaultExpanded }) => [folder, defaultExpanded]), [
+    ["Custom/From/Inbox", false], ["Custom/Doing", true], ["Custom/To/Archive", true],
+  ]);
+  assert.deepEqual(region?.retiredTags, ["old/old", "old_old"]);
+  assert.deepEqual(settings.includeFolders, ["Custom/Outside", "Custom/Library"]);
+  assert.equal(regionById(settings, "region_missing"), undefined);
+  const repeat = loadSettings(settings);
+  assert.equal(repeat.regions.length, settings.regions.length);
+  assert.deepEqual(regionSnapshot(repeat, settings.activeRegionId!), regionSnapshot(settings, settings.activeRegionId!));
+  const scoped = regionSnapshot(settings, settings.activeRegionId!)!;
+  assert.deepEqual(scoped.states, stored.states);
+});
+
+test("legacy default root keeps the default binding and does not resurrect it into a deleted region", () => {
+  const root = multiRegionSettings().regions[0];
+  const stored = {
+    workflowFolder: root.workflowFolder,
+    inboxFolder: "Custom/From/Inbox",
+    archiveFolder: "Custom/To/Archive",
+    states: [{ id: "todo", tag: "reading/to-read" }, { id: "doing", tag: "reading/reading" }, { id: "done", tag: "reading/finished" }],
+  };
+  const settings = loadSettings(stored);
+  assert.equal(regionById(settings, root.id)?.workflowFolder, root.workflowFolder);
+  assert.deepEqual(settings.states.map(({ folder }) => folder), ["Custom/From/Inbox", "", "Custom/To/Archive"]);
+  const books = multiRegionSettings().regions[1];
+  const persisted = { ...settings, regions: [books], activeRegionId: books.id };
+  const loaded = loadSettings(persisted);
+  assert.equal(regionById(loaded, root.id), undefined);
+  assert.equal(loaded.regions.some(({ name }) => name === "读书笔记"), true);
+});
+
+test("path ownership prefers hard root or state bindings over a broad scope and blocks true collisions", () => {
+  const settings = multiRegionSettings();
+  const books = settings.regions[1];
+  books.includeFolders = [];
+  const archive = settings.regions[0];
+  archive.includeFolders = [];
+  const note = "Custom/Note.md";
+  assert.equal(authoritativeRegionForPath(settings, note).kind, "unmarked");
+  books.includeFolders = ["Custom"];
+  assert.deepEqual(authoritativeRegionForPath(settings, note), {
+    kind: "scoped", regionId: books.id,
+  });
+  archive.states[0].folder = "Custom";
+  assert.deepEqual(regionsForPath(settings, note).map(({ regionId }) => regionId), [archive.id, books.id]);
+  assert.deepEqual(authoritativeRegionForPath(settings, note), {
+    kind: "blocked", reason: "overlappingOwnership", regionIds: [archive.id, books.id],
+  });
+  assert.deepEqual(scopedFolderStatus(note, settings, books.id, () => true), {
+    kind: "blocked", reason: "overlappingOwnership", regionIds: [archive.id, books.id],
+  });
+  archive.states[0].folder = archive.workflowFolder + "/01_待读";
+  assert.equal(validateRegions(settings).length, 0);
+});
+
+test("scoped snapshots and replacement preserve settings while validating atomic region writes", () => {
+  const settings = multiRegionSettings();
+  const scoped = regionSnapshot(settings, settings.activeRegionId!)!;
+  assert.deepEqual(scoped.states.map(({ folder }) => folder), settings.states.map(({ folder }) => folder));
+  const invalid = { ...scoped, states: scoped.states.map(({ folder }) => ({ ...scoped.states[0], folder })) };
+  assert.deepEqual(replaceRegion(settings, settings.activeRegionId!, invalid).result, "invalidRegion");
+  const nextScoped = { ...scoped, states: scoped.states.map((state) => ({ ...state, folder: state.folder + "/Nested" })) };
+  const replaced = replaceRegion(settings, settings.activeRegionId!, nextScoped);
+  if (replaced.result !== "ok") assert.fail("A valid replacement should succeed");
+  assert.deepEqual(replaced.settings.regions[0].states.map(({ folder }) => folder), nextScoped.states.map(({ folder }) => folder));
+  assert.deepEqual(replaced.settings.states.map(({ folder }) => folder), nextScoped.states.map(({ folder }) => folder));
+  assert.equal(replaced.result === "ok" && replaced.settings.regions, replaced.result === "ok" && replaced.settings.regions);
+  assert.equal(replaceRegion(settings, "region_missing", scoped).result, "unknownRegion");
+});
+
+test("retired tags stay private and scoped tag cleanup never transfers labels across regions", () => {
+  const settings = multiRegionSettings();
+  const archive = settings.regions[0];
+  const books = settings.regions[1];
+  const archiveScoped = regionSnapshot(settings, archive.id)!;
+  const booksScoped = regionSnapshot(settings, books.id)!;
+  const archiveAsSettings = { ...settings, states: archive.states, includeFolders: archive.includeFolders, retiredTags: archive.retiredTags,
+    workflowFolder: archive.workflowFolder, workflowInitialized: archive.workflowInitialized };
+  const renamedArchive = rememberReplacedTags(archiveAsSettings, {
+    ...archiveAsSettings,
+    prefix: "Books",
+    states: syncDefaultTags(archiveAsSettings, true, "Books"),
+  });
+  assert.ok(renamedArchive.retiredTags.includes("readflow_待读"));
+  assert.equal(booksScoped.retiredTags.includes("readflow_待读"), false);
+  const booksAsSettings = { ...settings, states: books.states, includeFolders: books.includeFolders, retiredTags: books.retiredTags,
+    workflowFolder: books.workflowFolder, workflowInitialized: books.workflowInitialized };
+  const removedBooks = rememberReplacedTags(booksAsSettings, { ...booksAsSettings, states: booksAsSettings.states.slice(1) });
+  assert.ok(removedBooks.retiredTags.includes("books_待读（书籍）"));
+  assert.equal(renamedArchive.retiredTags.includes("books_待读（书籍）"), false);
+  const persisted = replaceRegion(settings, books.id, removedBooks);
+  if (persisted.result !== "ok") assert.fail("A scoped retired-tag write should succeed");
+  assert.deepEqual(persisted.settings.regions[0].retiredTags, []);
+  assert.ok(persisted.settings.regions[1].retiredTags.includes("books_待读（书籍）"));
+});
+
+test("folder moves follow every region at once and reject the whole move on overlap", () => {
+  const settings = multiRegionSettings();
+  const moved = followAllRegionFolderMove(settings, "Library/Articles", "Archive");
+  if (moved.result !== "ok") assert.fail("A non-overlapping root move should succeed");
+  assert.equal(moved.settings.regions[0].workflowFolder, "Archive");
+  assert.equal(moved.settings.regions[1].workflowFolder, settings.regions[1].workflowFolder);
+  assert.deepEqual(moved.settings.states.map(({ folder }) => folder), moved.settings.regions[0].states.map(({ folder }) => folder));
+  const partial = { ...settings, regions: [settings.regions[0], { ...settings.regions[1], workflowFolder: "Archive/Owned", states: settings.regions[1].states }] };
+  assert.equal(followAllRegionFolderMove(partial, "Archive", "Moved").result, "conflict");
+  assert.equal(followAllRegionFolderMove(settings, "Library/Articles", "Library/Articles/Child").result, "conflict");
+  assert.deepEqual(followAllRegionFolderMove(settings, "", "Other"), { result: "conflict", reason: "invalidMove" });
 });

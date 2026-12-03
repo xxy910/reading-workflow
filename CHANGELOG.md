@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- Start with one region named **Reading**, with no folder paths prefilled on fresh installs. Legacy scan scopes, tags, prefixes, and folder bindings migrate into this region.
+- Add settings and sidebar tabs, independent tag prefixes, and automatic sidebar switching when you open a note in another region. Sidebar switching leaves the settings tab selected.
+- Add an explicit `npm run build:local` package with ID `reading-workflow-multi` in `dist/local/reading-workflow-multi/`. It has independent commands, a panel view, and settings; it never reads or copies the official plugin's `data.json`. The official build and Release assets keep ID `reading-workflow`.
+- The local package enters read-only mode when the original plugin is enabled or its state cannot be verified. Browsing, region switching, and its own settings remain available; note writes resume only after the original plugin is confirmed disabled.
+- 默认提供一个「阅读」区域，新安装时不预填文件夹路径。旧版扫描范围、标签、前缀和目录绑定迁移到该区域。
+- 设置与右侧栏支持区域页签，各区域独立管理标签前缀。打开其他区域的笔记时，右侧栏自动跟随，设置页仍停留在当前编辑的页签。
+- 新增 `npm run build:local`，产物位于 `dist/local/reading-workflow-multi/`，使用独立 ID、命令、面板和设置，不读取或复制正式插件的 `data.json`。正式构建和 Release 资源继续使用 `reading-workflow`。
+- 原版启用或状态无法确认时，本地包进入只读模式；仍可浏览、切换区域和修改自身设置，确认原版停用后才恢复写入笔记。
+
 ## 1.0.2
 
 - Community review completed with **Satisfactory** and no errors; 16 advisory items remain. The release is published, but directory inclusion is still pending.
